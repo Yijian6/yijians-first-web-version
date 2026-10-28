@@ -90,6 +90,25 @@
             margin-bottom: 28px;
         }
 
+        /* 小眼睛：公开阅读数（≥10 才出现）。和 meta 行同色同号，不加任何文字标签。
+           nowrap 让「◉ 37」整体换行，不会把眼睛和数字拆在两行。 */
+        .mca-views {
+            white-space: nowrap;
+        }
+
+        .mca-views svg {
+            width: 1.15em;
+            height: 1.15em;
+            vertical-align: -0.2em;
+            margin-right: 0.3em;
+        }
+
+        .mca-views a {
+            color: inherit;
+            text-decoration: none;
+            border-bottom: 1px dotted currentColor;
+        }
+
         .mca-rule {
             height: 1px;
             background: var(--white-10);
@@ -780,6 +799,11 @@
                 margin: 1.8cm;
             }
 
+            /* 阅读数是活的，印到纸上就成了错的 */
+            .mca-views {
+                display: none !important;
+            }
+
             /* 图是按暗底配的色，白纸上整体反相，再转回原来的色相 */
             .mca-body .mc-mermaid {
                 overflow: visible;
@@ -1037,7 +1061,7 @@
                 <button type="button" class="mca-export" id="mcaExport">导出 PDF</button>
             </div>
             <h1 class="mca-title">Shell实验破解-1</h1>
-            <p class="mca-meta">8F · 2026-08-01 · 约 6 分钟</p>
+            <p class="mca-meta">8F · 2026-08-01 · 约 6 分钟<span class="mca-views" data-views hidden></span></p>
             <div class="mca-rule"></div>
             <div class="mca-body">
 <blockquote>
@@ -1113,10 +1137,12 @@ tracefile有这样四类行：
                 <p>邮箱：<a href="mailto:lyijian86@gmail.com">lyijian86@gmail.com</a></p>
                 <p>GitHub：<a href="https://github.com/Yijian6">Yijian6</a></p>
             </div>
+            <p class="footer-note">本站匿名统计访问，不使用 cookie</p>
         </footer>
     </div>
 
     <script src="../../js/compat.js" defer></script>
+    <script src="../../js/track.js" defer></script>
     <script src="../../js/script.js" defer></script>
     <script src="../../js/mc-article.js" defer></script>
 </body>

@@ -6,3 +6,10 @@ compatibility_date = "2024-01-01"
 binding = "universe_messages"
 database_name = "universe-messages"
 database_id = "f1d1880b-b4c0-4ac3-ac51-ab3eb0405c8e"
+
+# 第一方匿名统计（js/track.js → functions/api/track.js）。表结构只通过 migrations/ 下的新文件演进。
+[[d1_databases]]
+binding = "analytics"
+database_name = "site-analytics"
+database_id = "6d9b8675-e62d-43bd-a1fd-4a59848da9ea"
+migrations_dir = "migrations"

@@ -42,6 +42,9 @@ try {
   if ($LASTEXITCODE -ne 0) { throw "git archive failed with exit code $LASTEXITCODE" }
 
   Expand-Archive -LiteralPath $archive -DestinationPath $deployDir -Force
+  # 先建表、后上代码：新 Functions 上线的那一刻，它要用的表必须已经存在。
+  # 迁移是增量且幂等的，没有新文件时什么都不做。
+  Invoke-Checked 'wrangler' @('d1', 'migrations', 'apply', 'site-analytics', '--remote')
   Invoke-Checked 'wrangler' @('pages', 'deploy', $deployDir, '--project-name=yijian6', '--branch=master')
   $workerConfig = Join-Path $deployDir 'universe-worker/wrangler.toml'
   if (Test-Path -LiteralPath $workerConfig) {

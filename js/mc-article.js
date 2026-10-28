@@ -282,4 +282,58 @@
     );
     markActive();
   }
+  // ---------- 小眼睛：公开阅读数 ----------
+  // 只在 yijian6.com 上请求；阅读数不到 10 不显示；任何失败都什么也不显示。
+  // 站长设备（在 /stats 登录过）额外显示次数 / 人数 / 读完率，并直接链到这篇的看板。
+  (function initViews() {
+    var slot = document.querySelector('[data-views]');
+    var compat = window.JueCompat;
+    if (!slot || !compat || !/(^|\.)yijian6\.com$/.test(window.location.hostname)) return;
+
+    var PUBLIC_MIN = 10;
+    var EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">'
+      + '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+    var path = window.location.pathname;
+    try { path = decodeURIComponent(path); } catch (err) { /* 保持原样，服务端会再规范化一次 */ }
+    var token = compat.storage.get('jue.statsToken');
+    var owner = Boolean(token) && compat.storage.get('jue.owner') === '1';
+
+    function getJson(url, options) {
+      return compat.fetchWithTimeout(url, options || {}, 8000).then(function (res) {
+        return res.ok ? res.json() : null;
+      });
+    }
+
+    function show(reads, extra) {
+      slot.innerHTML = ' · ' + EYE;
+      slot.appendChild(document.createTextNode(String(reads)));
+      if (extra) {
+        slot.appendChild(document.createTextNode(' · '));
+        slot.appendChild(extra);
+      }
+      slot.hidden = false;
+    }
+
+    function ownerLink(stats) {
+      var a = stats && stats.article;
+      if (!a) return null;
+      var f = a.funnel || {};
+      var done = f.n ? Math.round(100 * (f.d100 || 0) / f.n) : 0;
+      var link = document.createElement('a');
+      link.href = '/stats?path=' + encodeURIComponent(path);
+      link.textContent = a.totals.views + ' 次 / ' + a.totals.persons + ' 人 · 读完 ' + done + '%';
+      return link;
+    }
+
+    getJson('/api/views?path=' + encodeURIComponent(path)).then(function (data) {
+      var reads = data && typeof data.reads === 'number' ? data.reads : 0;
+      if (!owner) {
+        if (reads >= PUBLIC_MIN) show(reads);
+        return null;
+      }
+      return getJson('/api/stats?range=all&path=' + encodeURIComponent(path), {
+        headers: { 'X-Stats-Token': token }
+      }).then(function (stats) { show(reads, ownerLink(stats)); });
+    })['catch'](function () {});
+  })();
 })();

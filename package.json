@@ -5,9 +5,10 @@
     "build:mc": "node tools/build-mc.mjs",
     "vendor:katex": "node tools/vendor-katex.mjs",
     "check": "node tools/mobile-compat-check.mjs",
+    "test:unit": "node --test \"tools/tests/*.test.mjs\"",
     "test:compat:quick": "python tools/mobile-compat-smoke.py --engines chromium --quick",
     "test:compat": "python tools/mobile-compat-smoke.py --engines chromium firefox webkit",
-    "verify": "npm run check && npm run test:compat"
+    "verify": "npm run check && npm run test:unit && npm run test:compat"
   },
   "devDependencies": {
     "gray-matter": "^4.0.3",

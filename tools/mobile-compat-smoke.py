@@ -8,6 +8,7 @@ import argparse
 import http.server
 import json
 import os
+import re
 import threading
 from pathlib import Path
 
@@ -187,6 +188,15 @@ def run(engine_names, quick):
                             if response.status >= 400 and "/api/" not in response.url
                             else None,
                         )
+                        # 统计只在 yijian6.com 上发生。本地出现任何统计请求，说明 host
+                        # 判断坏了 —— 上线后测试流量、开发流量都会混进真实数据。
+                        analytics_requests = []
+                        page.on(
+                            "request",
+                            lambda request: analytics_requests.append(request.url)
+                            if re.search(r"/api/(track|views|stats)", request.url)
+                            else None,
+                        )
                         if page_name == "universe.html":
                             page.route(
                                 "**/api/messages",
@@ -259,6 +269,11 @@ def run(engine_names, quick):
                                 visibility_issues.append(
                                     "#main never got .visible — initPageEnter did not run"
                                     " (page may still be readable via the CSS failsafe)"
+                                )
+
+                            if analytics_requests:
+                                visibility_issues.append(
+                                    f"analytics request outside production: {analytics_requests[0]}"
                                 )
 
                             wechat_issues = []

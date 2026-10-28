@@ -170,6 +170,18 @@ for (const page of pages) {
   if (!/<script\s+src=["'](?:\.\.\/)*js\/compat\.js["']/i.test(html)) {
     errors.push(`${page}: shared compatibility layer is not loaded`);
   }
+  /* 统计脚本漏装的页面不报错、不溢出，只是在看板里永远是 0 —— 所以必须在这里拦。
+     它要排在 script.js 前面：script.js 的开屏等逻辑会往 window.__jueQ 里推事件。 */
+  const trackAt = html.search(/<script\s+src=["'](?:\.\.\/)*js\/track\.js["']/i);
+  const scriptAt = html.search(/<script\s+src=["'](?:\.\.\/)*js\/script\.js["']/i);
+  if (trackAt < 0) {
+    errors.push(`${page}: analytics collector js/track.js is not loaded`);
+  } else if (scriptAt >= 0 && trackAt > scriptAt) {
+    errors.push(`${page}: js/track.js must load before js/script.js`);
+  }
+  if (/class="mca-wrap"/.test(html) && !/<span class="mca-views" data-views hidden><\/span>/.test(html)) {
+    errors.push(`${page}: article page is missing the public view-count slot (data-views)`);
+  }
   if (/new\s+Date\s*\([^)]*created_at/i.test(html)) {
     errors.push(`${page}: direct created_at Date parsing`);
   }

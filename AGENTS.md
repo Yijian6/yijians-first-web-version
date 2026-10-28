@@ -29,6 +29,19 @@
 - 高亮以静态 HTML 里写死的 `.active` 为准，`initActiveNav()` 只按完整路径补一道；`/mc/` 下的所有页面都属于 06 Minecraft。
 - Universe 和 Offer 页底通往 Minecraft 的幽灵入口是有意保留的彩蛋，不进编号体系，也不要删。
 
+## 数据统计
+
+第一方匿名统计：`js/track.js` 采集 → `functions/api/track.js` → D1 `site-analytics`（绑定名 `analytics`）。看板在 `/stats`，文章页的公开阅读数（小眼睛）在 `js/mc-article.js`。完整设计见本地的 `docs/superpowers/specs/2026-10-28-site-analytics-design.md`。
+
+- **隐私红线**：不存 IP、不用 cookie、不采集任何表单内容。人数靠服务端按天轮换的哈希（`ANALYTICS_SALT` Secret），回访靠 localStorage 里的随机匿名 ID。尊重 DNT / GPC。
+- **只在 yijian6.com 采集**：其它 host（localhost、127.0.0.1、pages.dev）`track.js` 和小眼睛都完全静默，不发任何 `/api` 请求 —— 冒烟测试有断言。
+- **站长本人不计数**：在 `/stats` 登录过的设备写入 `jue.owner`，`track.js` 见到就不发送。
+- **每个正式页面都必须加载 `js/track.js`**（在 `script.js` 之前），检查脚本会拦。新页面别漏。
+- 服务端只认真实存在的页面（用 `env.ASSETS` 取一次 HTML 校验），标题和「约 N 分钟」也从真实 HTML 取，不信任客户端。
+- 看板鉴权是带过期时间的签名 token（30 天），密钥由 `ADMIN_PASSWORD` 派生；改密码即全部失效。不要复用留言板那个永久 token。
+- 表结构只通过 `migrations/` 下的新文件演进，`release.ps1` 部署前会执行 `wrangler d1 migrations apply`。不要改已上线的迁移文件。
+- 仓库会整体发布成静态站点：Functions 源码、SQL、`js/stats.js` 都能被人读到，安全只能来自鉴权。
+
 ## 开屏动画（index.html）
 
 首页有一段约 3.5 秒的开屏动画：田字格画出来 → 「觉」落进格子 → 撤格 → 静场 → 「见」框里点亮一粒灼橙 → 揭幕 → 「觉」缩小飞向右上角的幽灵水印、一路减亮直到看不见，橙点同时汇进标题的「觉醒」。
