@@ -1,5 +1,5 @@
 window.MC_WORLD = {
-  "builtAt": "2026-10-28",
+  "builtAt": "2026-11-23",
   "domains": [
     {
       "name": "写在前面",
@@ -141,7 +141,7 @@ window.MC_WORLD = {
       "ghosts": [],
       "total": 3,
       "lastDate": "2026-09-13",
-      "stale": false
+      "stale": true
     },
     {
       "name": "计算机系统基础II",
@@ -242,6 +242,11 @@ window.MC_WORLD = {
           "n": 1,
           "title": "数据结构期末考卷",
           "date": "2026-08-03"
+        },
+        {
+          "n": 2,
+          "title": "学《数据结构》到底在学什么",
+          "date": "2026-11-23"
         }
       ],
       "ghosts": [
@@ -251,12 +256,18 @@ window.MC_WORLD = {
         "哈希表",
         "图"
       ],
-      "total": 6,
-      "lastDate": "2026-08-03",
-      "stale": true
+      "total": 7,
+      "lastDate": "2026-11-23",
+      "stale": false
     }
   ],
   "log": [
+    {
+      "date": "2026-11-23",
+      "title": "学《数据结构》到底在学什么",
+      "domainName": "数据结构",
+      "url": "mc/data-structures/for-what"
+    },
     {
       "date": "2026-10-21",
       "title": "重视直接、简单、有效的概念",
@@ -280,12 +291,6 @@ window.MC_WORLD = {
       "title": "盘",
       "domainName": "金融投资",
       "url": "mc/invest/pan"
-    },
-    {
-      "date": "2026-10-11",
-      "title": "股票",
-      "domainName": "金融投资",
-      "url": "mc/invest/stock"
     }
   ]
 };
