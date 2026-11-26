@@ -17,8 +17,8 @@ import {
 const EMPTY = () => new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
 
 const INSERT_EVENT = `INSERT INTO events
-  (ts, day, type, path, value, dur, ref, src, vday, vid, sid, pv, ctx, device, country)
-  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+  (ts, day, type, path, target, value, dur, ref, src, vday, vid, sid, pv, ctx, device, country)
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
 
 /* 去重表里插入成功（这个访客今天第一次读这篇）才 +1。
    title / est_min 每次都用真实 HTML 里的值刷新，文章改名后看板自动跟上。 */
@@ -54,7 +54,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
       const meta = await lookupPage(env, url.origin, e.path);
       if (!meta) continue;
       statements.push(db.prepare(INSERT_EVENT).bind(
-        now, day, e.type, e.path, e.value, e.dur, e.ref, e.src,
+        now, day, e.type, e.path, e.target, e.value, e.dur, e.ref, e.src,
         vday, e.vid, e.sid, e.pv, e.ctx, e.device, country,
       ));
       if (e.type === 'view' && isArticlePath(e.path)) {

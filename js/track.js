@@ -188,6 +188,16 @@
     sentDepth = depth;
     sentActive = activeMs;
     var events = queue.splice(0, queue.length);
+    // JueTrack.event() 只带了事件自己的字段；页面、浏览 ID、访客这些在发送时统一补上，
+    // 否则服务端因为缺 pv 会把整条丢掉
+    for (var q = 0; q < events.length; q += 1) {
+      var common = base(events[q].type);
+      for (var key in common) {
+        if (Object.prototype.hasOwnProperty.call(common, key) && events[q][key] === undefined) {
+          events[q][key] = common[key];
+        }
+      }
+    }
     var read = base('read');
     read.value = depth;
     read.dur = activeMs;

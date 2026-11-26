@@ -316,6 +316,48 @@ for (const page of pages) {
     /<a href="([^"]+)" class="(mobile-link(?: active)?)"><span class="mobile-menu-index">(\d\d)<\/span>([^<]+)<\/a>/g, MOBILE_ITEMS);
 }
 
+/* Minecraft 全文搜索：每个 mc 页面和地图页都要能打开搜索；索引必须覆盖每一篇
+   已发布的文章，并且只指向真实存在的页面 —— 索引和页面是同一次构建产出的，
+   对不上说明有人手改了 mc/ 或者只提交了一半。 */
+const SEARCH_INDEX = 'mc/search-index.json';
+for (const page of pages) {
+  if (!page.startsWith('mc/') && page !== 'minecraft.html') continue;
+  if (!/<script\s+src=["'](?:\.\.\/)*js\/mc-search\.js["']/i.test(read(page))) {
+    errors.push(`${page}: Minecraft search script js/mc-search.js is not loaded`);
+  }
+}
+if (!fs.existsSync(path.join(root, SEARCH_INDEX))) {
+  errors.push(`${SEARCH_INDEX}: missing — run npm run build:mc`);
+} else {
+  let index = null;
+  try {
+    index = JSON.parse(read(SEARCH_INDEX));
+  } catch (error) {
+    errors.push(`${SEARCH_INDEX}: invalid JSON (${error.message})`);
+  }
+  if (index) {
+    const docs = Array.isArray(index.docs) ? index.docs : [];
+    if (index.v !== 1 || !docs.length) errors.push(`${SEARCH_INDEX}: unexpected format or empty`);
+    const indexed = new Set();
+    for (const doc of docs) {
+      const ok = doc && typeof doc.t === 'string' && typeof doc.u === 'string' && typeof doc.g === 'string'
+        && Array.isArray(doc.s) && doc.s.every((s) => Array.isArray(s) && s.length === 3 && s.every((v) => typeof v === 'string'));
+      if (!ok) {
+        errors.push(`${SEARCH_INDEX}: malformed entry ${JSON.stringify(doc).slice(0, 80)}`);
+        continue;
+      }
+      const file = `${doc.u.replace(/^\//, '')}.html`;
+      if (!pages.includes(file)) errors.push(`${SEARCH_INDEX}: entry points to a page that does not exist: ${doc.u}`);
+      indexed.add(file);
+    }
+    for (const page of pages) {
+      if (page.startsWith('mc/') && /class="mca-wrap"/.test(read(page)) && !indexed.has(page)) {
+        errors.push(`${SEARCH_INDEX}: published article ${page} is not searchable`);
+      }
+    }
+  }
+}
+
 checkCss('css/style.css', read('css/style.css'));
 for (const file of ['js/script.js', 'universe.html']) {
   if (/\blocalStorage\s*\./.test(read(file))) {

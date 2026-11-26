@@ -6082,3 +6082,194 @@ summary:active {
   .stats-metrics { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
   .stats-cols { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
 }
+
+/* =========================================================
+   MC SEARCH — Minecraft 全文搜索（js/mc-search.js）
+   入口按钮和浮层都由 JS 生成。浮层高度跟着 visualViewport 走：
+   手机键盘弹起时，结果区缩到键盘上方，而不是被键盘盖住。
+========================================================= */
+.mcs-entry {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--white-30);
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color var(--mo-short) var(--ease-arrive), border-color var(--mo-short) var(--ease-arrive);
+}
+.mcs-entry svg { width: 14px; height: 14px; flex: none; }
+.mcs-entry:hover,
+.mcs-entry:focus-visible { color: var(--gold); }
+
+/* 文章页顶栏：和「导出 PDF」并排靠右 */
+.mca-topbar .mcs-entry--bar { margin-left: auto; }
+
+/* 领域页：「← 回到世界」和搜索一左一右 */
+.mcs-toprow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 40px;
+}
+.mcs-toprow .mcd-back { margin-bottom: 0; }
+
+/* 地图页：告示牌和地图之间的一条搜索框 */
+.mcs-entry--world {
+  position: relative;
+  z-index: 1;
+  width: min(400px, 85vw);
+  margin: 28px 0 8px;
+  padding: 12px 14px;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: var(--white-60);
+  background: rgba(12, 14, 11, 0.55);
+  border: 1px solid var(--white-10);
+  border-radius: 2px;
+}
+.mcs-entry--world .mcs-entry-label { flex: 1; text-align: left; }
+.mcs-entry--world:hover { border-color: var(--gold); }
+.mcs-entry-key {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--white-30);
+  border: 1px solid var(--white-10);
+  border-radius: 2px;
+  padding: 1px 6px;
+}
+@media (hover: none) {
+  .mcs-entry-key { display: none; }
+}
+
+.mcs {
+  position: fixed;
+  top: var(--visual-viewport-top, 0px);
+  left: 0;
+  right: 0;
+  height: var(--visual-viewport-height, 100%);
+  z-index: 10002;
+  display: flex;
+  justify-content: center;
+  background: rgba(12, 14, 11, 0.97);
+}
+.mcs[hidden] { display: none; }
+
+.mcs-panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 760px;
+  height: 100%;
+  padding: max(var(--safe-top), 16px) max(var(--side-pad), var(--safe-right)) 0 max(var(--side-pad), var(--safe-left));
+}
+
+.mcs-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--white-10);
+}
+.mcs-bar-icon { display: flex; color: var(--white-30); }
+.mcs-bar-icon svg { width: 18px; height: 18px; }
+.mcs-input {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-body);
+  font-size: 16px; /* iOS 低于 16px 会在聚焦时自动放大页面 */
+  color: var(--white);
+  background: transparent;
+  border: none;
+  outline: none;
+  padding: 6px 0;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.mcs-input::placeholder { color: var(--white-30); }
+.mcs-input::-webkit-search-cancel-button { -webkit-appearance: none; }
+.mcs-cancel {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--white-60);
+  background: none;
+  border: none;
+  padding: 8px 0 8px 8px;
+  cursor: pointer;
+}
+.mcs-cancel:hover { color: var(--gold); }
+
+.mcs-status {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--white-30);
+  padding: 12px 0 4px;
+  min-height: 1em;
+  overflow-wrap: anywhere;
+}
+
+.mcs-results {
+  flex: 1;
+  list-style: none;
+  margin: 0;
+  padding: 0 0 max(var(--safe-bottom), 24px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+.mcs-result {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--white-05);
+  text-decoration: none;
+  outline: none;
+}
+.mcs-result-title {
+  font-family: var(--font-display);
+  font-size: 17px;
+  line-height: 1.4;
+  color: var(--white);
+  overflow-wrap: anywhere;
+}
+.mcs-result-meta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--white-30);
+  overflow-wrap: anywhere;
+}
+.mcs-result-snippet {
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--white-60);
+  overflow-wrap: anywhere;
+}
+.mcs-result:hover .mcs-result-title,
+.mcs-result:focus .mcs-result-title { color: var(--gold); }
+.mcs-result:focus-visible { box-shadow: inset 2px 0 0 var(--gold); padding-left: 12px; }
+
+.mcs-mark,
+.mcs-hit {
+  color: inherit;
+  background: var(--gold-dim);
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px var(--gold-dim);
+}
+.mcs-mark { color: var(--gold-bright); }
+.mcs-hit--current { background: rgba(168, 204, 136, 0.32); }
+
+@media print {
+  .mcs-entry,
+  .mcs { display: none !important; }
+  .mcs-hit { background: none; box-shadow: none; }
+}

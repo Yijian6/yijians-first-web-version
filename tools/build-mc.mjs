@@ -13,6 +13,7 @@ import { imageSize } from 'image-size';
 import katex from 'katex';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
+import { searchDoc, searchIndexJson } from './mc-search-index.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CONTENT_DIR = path.join(ROOT, 'content', 'minecraft');
@@ -68,6 +69,12 @@ function normalizeDate(value, file, opts = {}) {
     errors.push(`✗ ${file}\n  「日期」格式不对，应该是 2026-07-21 这样。`);
   }
   return null;
+}
+
+// 还没动笔的笔记：空白，或者只有一个空标题「# 」（Obsidian 新建笔记常见的样子）。
+// 这种页面发出去只是一张白纸，还会混进搜索结果。
+function isBlankBody(body) {
+  return !body.replace(/^\s*#+\s*$/gm, '').trim();
 }
 
 function baseName(filename) {
@@ -664,7 +671,7 @@ function parseDomain(dirName) {
     const { data: fm, content: body } = matter.read(mdFile);
     if (fm['草稿'] === true) continue;
     // 还没动笔的空笔记：在 Obsidian 里新建一篇待写的笔记是常态，不该挡住发布
-    if (!body.trim()) continue;
+    if (isBlankBody(body)) continue;
 
     let date = normalizeDate(fm['日期'], relDisplay(mdFile), { quiet: true });
     if (!date) {
@@ -831,7 +838,7 @@ function parseRootNotes() {
 
     const mdFile = path.join(CONTENT_DIR, entry.name);
     const { data: fm, content: body } = matter.read(mdFile);
-    if (fm['草稿'] === true || !body.trim()) continue;
+    if (fm['草稿'] === true || isBlankBody(body)) continue;
 
     const bn = baseName(entry.name);
     const titleMatch = body.match(/^#\s+(.+)$/m);
@@ -922,8 +929,20 @@ function main() {
   const worldDomains = [];
   const log = [];
 
+  // 全文搜索索引：和页面同一次构建产出，搜索结果和线上页面永远一致
+  const searchDocs = [];
+  const indexForSearch = (entry, html, mdFile) => {
+    const { doc, anchorsOk } = searchDoc({ ...entry, html });
+    if (!anchorsOk) {
+      warnings.push(`⚠ ${relDisplay(mdFile)} 的小标题编号和渲染结果对不上（多半是引用块或列表里写了标题），搜索结果会跳到文章开头而不是对应小节。`);
+    }
+    searchDocs.push(doc);
+  };
+
   for (const note of notes) {
-    output.set(path.join('mc', NOTES_SLUG, `${note.slug}.html`), buildNotePage(note, articleTpl, domains, linkIndex));
+    const html = buildNotePage(note, articleTpl, domains, linkIndex);
+    output.set(path.join('mc', NOTES_SLUG, `${note.slug}.html`), html);
+    indexForSearch({ title: note.title, url: `/mc/${NOTES_SLUG}/${note.slug}`, date: note.date, domainName: '附页', body: note.body }, html, note.mdFile);
   }
 
   for (const domain of domains) {
@@ -934,9 +953,12 @@ function main() {
     output.set(path.join('mc', domain.slug, 'index.html'), buildDomainPage(domain, domainTpl, stale));
 
     domain.articles.forEach((article, idx) => {
-      output.set(
-        path.join('mc', domain.slug, `${article.slug}.html`),
-        buildArticlePage(domain, article, idx + 1, articleTpl, domains, linkIndex)
+      const html = buildArticlePage(domain, article, idx + 1, articleTpl, domains, linkIndex);
+      output.set(path.join('mc', domain.slug, `${article.slug}.html`), html);
+      indexForSearch(
+        { title: article.title, url: `/mc/${domain.slug}/${article.slug}`, date: article.date, domainName: domain.name, body: article.body },
+        html,
+        article.mdFile
       );
       log.push({
         date: article.date,
@@ -969,6 +991,7 @@ function main() {
     JSON.stringify({ builtAt: today.toISOString().slice(0, 10), domains: worldDomains, log: log.slice(0, 5) }, null, 2).replace(/<\//g, '<\\/') +
     ';\n';
   output.set(path.join('mc', 'world-data.js'), worldData);
+  output.set(path.join('mc', 'search-index.json'), searchIndexJson(searchDocs));
 
   if (errors.length) {
     console.error('\n构建失败，发现以下问题：\n');

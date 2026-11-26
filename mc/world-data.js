@@ -1,5 +1,5 @@
 window.MC_WORLD = {
-  "builtAt": "2026-11-23",
+  "builtAt": "2026-11-26",
   "domains": [
     {
       "name": "写在前面",

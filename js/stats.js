@@ -213,6 +213,9 @@
 
     renderArticles(data.articles);
 
+    var misses = section('没搜到的词', '读者在 Minecraft 里搜了、但还没有结果的词。同一个人搜同一个词只算一次。');
+    misses.appendChild(barList(data.misses || [], LABELS.plain));
+
     var pages = section('页面', '每一页被打开的次数');
     pages.appendChild(barList(data.pages.map(function (p) { return { k: p.path, n: p.views }; }), LABELS.plain));
   }

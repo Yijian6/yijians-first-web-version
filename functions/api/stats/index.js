@@ -29,7 +29,7 @@ function groupBy(column, extra = '') {
 
 async function overview(db, messagesDb, start) {
   const q = (sql) => db.prepare(sql).bind(start);
-  const [totals, effective, returning, daily, dailyEffective, refs, srcs, devices, ctxs, countries, pages, articles] =
+  const [totals, effective, returning, daily, dailyEffective, refs, srcs, devices, ctxs, countries, pages, articles, misses] =
     await db.batch([
       q(`SELECT COUNT(*) AS views, COUNT(DISTINCT ${WHO}) AS persons FROM events WHERE type = 'view' AND day >= ?1`),
       q(`${READS} SELECT COUNT(DISTINCT who) AS n FROM r WHERE ${EFFECTIVE} AND ${ARTICLE}`),
@@ -57,6 +57,10 @@ async function overview(db, messagesDb, start) {
                 COALESCE(rr.effective, 0) AS effective
          FROM view_counts v LEFT JOIN a ON a.path = v.path LEFT JOIN rr ON rr.path = v.path
          ORDER BY views DESC, v.reads DESC`),
+      // 没搜到结果的词：读者想找、还没写的东西。同一个人搜同一个词只算一次
+      q(`SELECT target AS k, COUNT(DISTINCT ${WHO}) AS n FROM events
+         WHERE type = 'search' AND day >= ?1 AND target IS NOT NULL
+         GROUP BY target ORDER BY n DESC, MAX(ts) DESC LIMIT 30`),
     ]);
 
   let messages = { n: 0, daily: [] };
@@ -84,6 +88,7 @@ async function overview(db, messagesDb, start) {
     countries: countries.results,
     pages: pages.results,
     articles: articles.results,
+    misses: misses.results,
   };
 }
 

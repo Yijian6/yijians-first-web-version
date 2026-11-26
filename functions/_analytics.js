@@ -5,7 +5,8 @@
 // 随日期轮换（盐是 ANALYTICS_SALT Secret），第二天就无法和前一天关联。
 
 export const PROD_HOST_RE = /(^|\.)yijian6\.com$/;
-export const EVENT_TYPES = new Set(['view', 'read']);
+export const EVENT_TYPES = new Set(['view', 'read', 'search']);
+export const MAX_SEARCH_CHARS = 40;
 export const MAX_EVENTS = 30;
 export const MAX_BODY_BYTES = 8192;
 export const RATE_LIMIT_PER_MINUTE = 60;
@@ -93,6 +94,7 @@ export function sanitizeEvent(raw, selfHost) {
     src: null,
     value: null,
     dur: null,
+    target: null,
   };
   if (!event.pv) return null;
   if (event.type === 'view') {
@@ -102,6 +104,14 @@ export function sanitizeEvent(raw, selfHost) {
   if (event.type === 'read') {
     event.value = clampInt(raw.value, 0, 100);
     event.dur = clampInt(raw.dur, 0, 6 * 3600 * 1000);
+  }
+  // 只记「没搜到结果」的搜索词（见 AGENTS.md）：value 固定 0，词截到 40 字、去掉控制字符
+  if (event.type === 'search') {
+    if (typeof raw.target !== 'string') return null;
+    const term = raw.target.normalize('NFKC').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!term) return null;
+    event.target = term.slice(0, MAX_SEARCH_CHARS);
+    event.value = 0;
   }
   return event;
 }

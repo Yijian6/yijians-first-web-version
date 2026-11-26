@@ -70,6 +70,43 @@ def scroll_full_page(page):
     )
 
 
+SEARCH_VIEWPORTS = {(390, 844), (1366, 768)}
+
+
+def search_probe_term():
+    """从搜索索引里挑一个一定存在的词：第一篇文章正文里的两个连续汉字。
+    不写死词：文章改了、删了，测试照样成立。"""
+    index = json.loads((ROOT / "mc" / "search-index.json").read_text(encoding="utf-8"))
+    for doc in index["docs"]:
+        for _anchor, _heading, text in doc["s"]:
+            match = re.search(r"[\u4e00-\u9fff]{2}", text)
+            if match:
+                return match.group(0)
+    raise RuntimeError("search index has no CJK text to probe")
+
+
+def check_search(page, term):
+    """地图页：打开搜索 → 输入 → 出结果 → 点第一条 → 落到文章并高亮命中。"""
+    issues = []
+    page.click(".mcs-entry--world")
+    page.wait_for_selector(".mcs:not([hidden]) .mcs-input", timeout=5_000)
+    page.fill(".mcs-input", term)
+    page.wait_for_selector(".mcs-result", timeout=8_000)
+    if page.evaluate(
+        "() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1"
+    ):
+        issues.append("search overlay causes horizontal overflow")
+    href = page.get_attribute(".mcs-result", "href") or ""
+    if "?q=" not in href:
+        issues.append(f"search result link lacks ?q=: {href}")
+    with page.expect_navigation(timeout=15_000):
+        page.click(".mcs-result")
+    page.wait_for_timeout(400)
+    if page.evaluate("() => document.querySelectorAll('.mca-body mark.mcs-hit').length") == 0:
+        issues.append(f"article opened from search has no highlighted hits for {term!r}")
+    return issues
+
+
 def inspect_images(page):
     return page.evaluate(
         """async () => {
@@ -130,6 +167,7 @@ def run(engine_names, quick):
     threading.Thread(target=server.serve_forever, daemon=True).start()
     origin = f"http://127.0.0.1:{server.server_port}"
     issues = []
+    search_term = search_probe_term()
     viewports = [(390, 844), (1366, 768)] if quick else VIEWPORTS
     pages = (
         [page for page in PAGES if page in {
@@ -298,7 +336,18 @@ def run(engine_names, quick):
                                         f"init errors: {init_errors}"
                                     )
 
-                            if (overflow or page_errors or bad_responses
+                            search_issues = []
+                            if page_name == "minecraft.html" and (width, height) in SEARCH_VIEWPORTS:
+                                try:
+                                    search_issues = check_search(page, search_term)
+                                except Exception as error:
+                                    search_issues = [f"search flow failed: {error}"]
+                                if analytics_requests:
+                                    search_issues.append(
+                                        f"analytics request outside production: {analytics_requests[0]}"
+                                    )
+
+                            if (overflow or page_errors or bad_responses or search_issues
                                     or broken_images or wechat_issues
                                     or visibility_issues):
                                 issues.append(
@@ -308,7 +357,7 @@ def run(engine_names, quick):
                                         "viewport": f"{width}x{height}",
                                         "page": page_name,
                                         "overflow": overflow,
-                                        "errors": page_errors + wechat_issues + visibility_issues,
+                                        "errors": page_errors + wechat_issues + visibility_issues + search_issues,
                                         "responses": bad_responses,
                                         "images": broken_images,
                                     }
