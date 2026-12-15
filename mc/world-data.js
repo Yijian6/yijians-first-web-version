@@ -1,5 +1,5 @@
 window.MC_WORLD = {
-  "builtAt": "2026-11-26",
+  "builtAt": "2026-12-15",
   "domains": [
     {
       "name": "写在前面",
@@ -50,11 +50,16 @@ window.MC_WORLD = {
           "n": 3,
           "title": "重视直接、简单、有效的概念",
           "date": "2026-10-21"
+        },
+        {
+          "n": 4,
+          "title": "语言简直是人类最最伟大的发明",
+          "date": "2026-12-15"
         }
       ],
       "ghosts": [],
-      "total": 3,
-      "lastDate": "2026-10-21",
+      "total": 4,
+      "lastDate": "2026-12-15",
       "stale": false
     },
     {
@@ -104,6 +109,11 @@ window.MC_WORLD = {
         },
         {
           "n": 4,
+          "title": "汇丰 Pulse 银联 双币 钻石 信用卡(HSBC Pulse UnionPay Dual Currency Diamond Credit Card) 使用指南",
+          "date": "2026-12-11"
+        },
+        {
+          "n": 5,
           "title": "盘",
           "date": "2026-10-13"
         }
@@ -111,9 +121,9 @@ window.MC_WORLD = {
       "ghosts": [
         "盘"
       ],
-      "total": 5,
+      "total": 6,
       "lastDate": "2026-10-13",
-      "stale": false
+      "stale": true
     },
     {
       "name": "概率论与数理统计",
@@ -263,6 +273,18 @@ window.MC_WORLD = {
   ],
   "log": [
     {
+      "date": "2026-12-15",
+      "title": "语言简直是人类最最伟大的发明",
+      "domainName": "观点随机漫步",
+      "url": "mc/randomness/language"
+    },
+    {
+      "date": "2026-12-11",
+      "title": "汇丰 Pulse 银联 双币 钻石 信用卡(HSBC Pulse UnionPay Dual Currency Diamond Credit Card) 使用指南",
+      "domainName": "金融投资",
+      "url": "mc/invest/pulse"
+    },
+    {
       "date": "2026-11-23",
       "title": "学《数据结构》到底在学什么",
       "domainName": "数据结构",
@@ -279,18 +301,6 @@ window.MC_WORLD = {
       "title": "思考",
       "domainName": "观点随机漫步",
       "url": "mc/randomness/think"
-    },
-    {
-      "date": "2026-10-19",
-      "title": "命运是思考的结果",
-      "domainName": "观点随机漫步",
-      "url": "mc/randomness/fate"
-    },
-    {
-      "date": "2026-10-13",
-      "title": "盘",
-      "domainName": "金融投资",
-      "url": "mc/invest/pan"
     }
   ]
 };
